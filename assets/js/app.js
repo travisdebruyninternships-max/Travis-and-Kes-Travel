@@ -1,6 +1,6 @@
 /* global d3 */
-import { openStore } from './store.js';
-import { createMap } from './map.js';
+import { openStore } from './store.js?v=2';
+import { createMap } from './map.js?v=2';
 
 // ---------------------------------------------------------------- constants
 const TYPES = {
