@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Travel World Map</title>
+<title>Travis and Kes Travel</title>
 <meta name="description" content="A personal world map of places to visit, things to do and things to remember.">
 <meta name="theme-color" content="#07060d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2307060d' stroke='%237c5cff' stroke-width='2'/%3E%3Cg fill='none' stroke='%23b8a6ff' stroke-width='1.6'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cellipse cx='16' cy='16' rx='4' ry='9'/%3E%3Cpath d='M7 16h18M8.5 11.5h15M8.5 20.5h15'/%3E%3C/g%3E%3C/svg%3E">
@@ -49,8 +49,6 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5" fill="currentColor"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/><circle cx="15.5" cy="10" r="1.5" fill="currentColor"/></svg>
         </button>
         <div class="menu" id="menu" role="menu" hidden>
-          <button type="button" role="menuitem" data-action="github">Connect GitHub to save…</button>
-          <button type="button" role="menuitem" data-action="upload-local" hidden>Upload entries saved only in this browser</button>
           <button type="button" role="menuitem" data-action="export">Export backup (.json)</button>
           <button type="button" role="menuitem" data-action="import">Import backup…</button>
           <div class="menu-note" id="storage-note"></div>
@@ -96,7 +94,6 @@
   <dialog class="dialog dialog-wide" id="editor-dialog" aria-label="Edit entry"></dialog>
   <dialog class="dialog" id="quick-dialog" aria-label="Quick save"></dialog>
   <dialog class="dialog dialog-small" id="confirm-dialog" aria-label="Confirm"></dialog>
-  <dialog class="dialog" id="github-dialog" aria-label="Saving to GitHub"></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 <!--APP-END-->
