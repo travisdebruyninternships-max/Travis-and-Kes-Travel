@@ -104,6 +104,7 @@ function compressImage(file, max = 1600, quality = 0.84) {
 const state = {
   store: null,          // this browser's storage (IndexedDB, or memory if blocked)
   published: [],        // entries shipped with the site in assets/data/entries.json
+  choices: new Map(),   // country key -> 1 | 2 | 3 (assets/data/wishlist.json)
   entries: new Map(),
   meta: {},
   map: null,
@@ -1244,6 +1245,19 @@ function updateStorageNote() {
     : 'This browser blocks saving (private window?). Changes last only until you close the tab.';
 }
 
+const CHOICE_LABEL = { 1: 'First choice', 2: 'Second choice', 3: 'Third choice' };
+async function loadChoices() {
+  try {
+    const res = await fetch('assets/data/wishlist.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    const m = new Map();
+    // a country listed twice keeps its highest choice
+    [['third', 3], ['second', 2], ['first', 1]].forEach(([k, n]) => (data[k] || []).forEach(code => m.set(String(code), n)));
+    state.choices = m;
+  } catch (err) { console.error(err); }
+}
+
 async function loadPublished() {
   try {
     const res = await fetch(DATA_PATH, { cache: 'no-cache' });
@@ -1280,7 +1294,7 @@ async function boot() {
   document.body.appendChild(dl);
 
   state.store = await openStore();
-  await loadPublished();
+  await Promise.all([loadPublished(), loadChoices()]);
   await reloadLocal();
 
   state.map = createMap({
@@ -1291,7 +1305,8 @@ async function boot() {
     onCountryHover: (key, event) => {
       if (!key) return tooltipAt(null, null);
       const n = entriesIn(key).length;
-      tooltipAt(event, `${countryFlag(key)} ${esc(countryName(key))}${n ? `<span class="tt-sub">${n} saved</span>` : ''}`);
+      const ch = state.choices.get(key);
+      tooltipAt(event, `${countryFlag(key)} ${esc(countryName(key))}${ch ? `<span class="tt-choice c-${ch}">${CHOICE_LABEL[ch]}</span>` : ''}${n ? `<span class="tt-sub">${n} saved</span>` : ''}`);
     },
     onMarkerClick: (id) => openEntry(id),
     onMarkerHover: (e, event) => {
@@ -1301,6 +1316,7 @@ async function boot() {
     onPick: (res) => endPick(res),
   });
   // The map module's pick handler fires before endPick restores the editor.
+  state.map.setChoices(state.choices);
   $('#map-loading').remove();
   state.map.resize();
   bindEvents();

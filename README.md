@@ -28,6 +28,14 @@ save is stored in your browser on that device. Built from the Travel World Map s
 - **Search**: press `/` anywhere to search countries, saved entries and tags (accents
   don’t matter, so “sao paulo” finds São Paulo).
 
+## Countries we want to visit
+
+`assets/data/wishlist.json` lists countries by choice: `first` (green on the map),
+`second` (blue) and `third` (red). Codes are ISO 3166-1 numeric, as in
+`assets/data/countries-meta.json` (e.g. `404` Kenya). The legend sits in the corner of the
+map and hovering a country shows its choice. Countries with saved entries but no choice get
+a quiet blue fill.
+
 ## Saving (in your browser)
 
 Entries and photos are saved in the browser you use (IndexedDB), straight away and with no
@@ -80,11 +88,12 @@ numeric code, e.g. `724` Spain; `type` is `place`, `activity`, `memory` or `insp
 
 ```
 index.html                       page shell
-assets/css/styles.css            all styling (dark theme, layout, responsive rules)
+assets/css/styles.css            all styling (navy and blue theme, layout, responsive rules)
 assets/js/app.js                 routing, country pages, library, editor, search, backups
 assets/js/map.js                 world map: canvas drawing, zoom, highlights, markers, pick-on-map
 assets/js/store.js               saving in the browser (IndexedDB, memory if blocked)
 assets/data/entries.json         entries published with the site (shown to every visitor)
+assets/data/wishlist.json        countries by choice: first (green), second (blue), third (red)
 assets/data/countries-50m.json   country borders (Natural Earth 1:50m, via world-atlas)
 assets/data/countries-meta.json  names, flags and regions per country
 assets/vendor/                   D3 v7 and topojson-client, included so no CDN is needed

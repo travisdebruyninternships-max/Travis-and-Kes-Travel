@@ -1,0 +1,6 @@
+{
+  "about": "Countries we want to visit, by choice. Codes are ISO 3166-1 numeric (see countries-meta.json). first = green, second = blue, third = red on the map.",
+  "first": ["404", "834", "608", "360", "458", "710", "764"],
+  "second": [],
+  "third": []
+}

@@ -10,16 +10,21 @@ export function countryKey(geom) {
 
 // Map colours (match the tokens in styles.css)
 const C = {
-  land: '#17151f',
-  landLine: '#353150',
-  landHover: '#221e33',
-  saved: '#6a4ee6',
-  savedHover: '#7a5ff2',
-  savedLine: '#a892ff',
-  glow: 'rgba(124, 92, 255, 0.85)',
-  selectedLine: '#e3dbff',
-  selectedFill: '#2a2542',
+  land: '#131a2a',
+  landLine: '#26324b',
+  landHover: '#1b2539',
+  selectedLine: '#dbe6ff',
+  selectedFill: '#1c2740',
 };
+// Highlight layers: wish-list choices 1-3 (green, blue, red), then countries that only have
+// saved entries (quiet blue, no glow, so they don't read as a choice).
+const LAYERS = {
+  1: { fill: '#16a34a', hover: '#22c55e', line: '#86efac', glow: 'rgba(34, 197, 94, 0.8)' },
+  2: { fill: '#2563eb', hover: '#3b82f6', line: '#93c5fd', glow: 'rgba(47, 123, 255, 0.85)' },
+  3: { fill: '#dc2626', hover: '#ef4444', line: '#fca5a5', glow: 'rgba(239, 68, 68, 0.8)' },
+  saved: { fill: '#22345c', hover: '#2a4070', line: '#5b8cff', glow: null },
+};
+const LAYER_ORDER = ['saved', 3, 2, 1];
 
 export function createMap({ svgEl, canvasEl, topo, onCountryClick, onCountryHover, onMarkerClick, onMarkerHover, onPick }) {
   const svg = d3.select(svgEl);
@@ -38,6 +43,7 @@ export function createMap({ svgEl, canvasEl, topo, onCountryClick, onCountryHove
   let selectedKey = null;
   let hoverKey = null;
   let savedSet = new Set();
+  let choices = new Map(); // country key -> 1 | 2 | 3
   let markerData = [];
   let activeMarkerId = null;
   let pickPoint = null;
@@ -47,7 +53,8 @@ export function createMap({ svgEl, canvasEl, topo, onCountryClick, onCountryHove
   // for "saved" and "not saved" so each layer is a single fill + stroke call.
   const shapes = new Map(); // key -> { p: Path2D, b: [[x0,y0],[x1,y1]] }
   let basePath = new Path2D();
-  let savedPath = new Path2D();
+  let layerPaths = {};
+  const layerOf = (key) => choices.get(key) || (savedSet.has(key) ? 'saved' : null);
 
   // ---- SVG overlay (markers + input)
   const zoomLayer = svg.append('g').attr('class', 'zoom-layer');
@@ -112,11 +119,11 @@ export function createMap({ svgEl, canvasEl, topo, onCountryClick, onCountryHove
     // hover highlight is drawn on top, so moving the pointer never re-renders the whole map
     const hs = hoverKey && shapes.get(hoverKey);
     if (hs && hoverKey !== selectedKey) {
-      const saved = savedSet.has(hoverKey);
+      const L = LAYERS[layerOf(hoverKey)];
       ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * x, dpr * y);
       ctx.lineJoin = 'round';
-      ctx.fillStyle = saved ? C.savedHover : C.landHover; ctx.fill(hs.p);
-      ctx.strokeStyle = saved ? C.savedLine : C.landLine; ctx.lineWidth = (saved ? 0.8 : 0.6) / k; ctx.stroke(hs.p);
+      ctx.fillStyle = L ? L.hover : C.landHover; ctx.fill(hs.p);
+      ctx.strokeStyle = L ? L.line : C.landLine; ctx.lineWidth = (L ? 0.8 : 0.6) / k; ctx.stroke(hs.p);
     }
 
     // after zooming, re-render at full sharpness once things settle
@@ -128,24 +135,25 @@ export function createMap({ svgEl, canvasEl, topo, onCountryClick, onCountryHove
     c.lineJoin = 'round';
     c.fillStyle = C.land;
     c.fill(basePath);
-    if (selectedKey && shapes.has(selectedKey) && !savedSet.has(selectedKey)) {
+    if (selectedKey && shapes.has(selectedKey) && !layerOf(selectedKey)) {
       c.fillStyle = C.selectedFill; c.fill(shapes.get(selectedKey).p);
     }
     c.strokeStyle = C.landLine;
     c.lineWidth = 0.6 / k;
     c.stroke(basePath);
 
-    if (savedSet.size) {
+    for (const id of LAYER_ORDER) {
+      const p = layerPaths[id], L = LAYERS[id];
+      if (!p) continue;
       // glow: shadow blur is in screen pixels, so it looks the same at every zoom level
       c.save();
-      c.shadowColor = C.glow;
-      c.shadowBlur = 14 * dpr;
-      c.fillStyle = C.saved;
-      c.fill(savedPath);
+      if (L.glow) { c.shadowColor = L.glow; c.shadowBlur = 14 * dpr; }
+      c.fillStyle = L.fill;
+      c.fill(p);
       c.restore();
-      c.strokeStyle = C.savedLine;
+      c.strokeStyle = L.line;
       c.lineWidth = 0.8 / k;
-      c.stroke(savedPath);
+      c.stroke(p);
     }
     if (selectedKey && shapes.has(selectedKey)) {
       c.strokeStyle = C.selectedLine;
@@ -156,10 +164,13 @@ export function createMap({ svgEl, canvasEl, topo, onCountryClick, onCountryHove
 
   function rebuildGroups() {
     basePath = new Path2D();
-    savedPath = new Path2D();
+    layerPaths = {};
     for (const f of features) {
       const s = shapes.get(f.key);
-      if (s) (savedSet.has(f.key) ? savedPath : basePath).addPath(s.p);
+      if (!s) continue;
+      const id = layerOf(f.key);
+      if (id) (layerPaths[id] ||= new Path2D()).addPath(s.p);
+      else basePath.addPath(s.p);
     }
   }
 
@@ -264,6 +275,11 @@ export function createMap({ svgEl, canvasEl, topo, onCountryClick, onCountryHove
   // ---- Saved highlight / selection
   function setSaved(counts) {
     savedSet = new Set([...counts.entries()].filter(([, n]) => n > 0).map(([k]) => k));
+    rebuildGroups();
+    invalidate();
+  }
+  function setChoices(map) {
+    choices = new Map(map);
     rebuildGroups();
     invalidate();
   }
@@ -411,7 +427,7 @@ export function createMap({ svgEl, canvasEl, topo, onCountryClick, onCountryHove
   }
 
   return {
-    features, byKey, resize, setSaved, setSelected, setMarkers, setActiveMarker,
+    features, byKey, resize, setSaved, setChoices, setSelected, setMarkers, setActiveMarker,
     setPickMode, showPickPoint, setInsets, zoomToCountry, focusPoint, resetView, zoomBy, countryAt,
     screenPointOf,
     get isPicking() { return picking; },
